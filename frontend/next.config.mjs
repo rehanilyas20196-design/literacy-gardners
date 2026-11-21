@@ -15,6 +15,7 @@ const securityHeaders = [
 ];
 
 const nextConfig = {
+  output: 'standalone',
   turbopack: {
     rules: {
       "*.css": {

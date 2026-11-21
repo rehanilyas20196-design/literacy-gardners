@@ -1,0 +1,25 @@
+
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+      args:
+        # Baked into the /api rewrite at build time. The backend is published on
+        # host port 4000, so reach it through Docker Desktop's host alias.
+        API_ORIGIN: http://host.docker.internal:4000
+
+    image: my-frontend:${IMAGE_TAG:-dev}
+
+    ports:
+      - "127.0.0.1:3005:3001"
+
+    # Lets the container resolve host.docker.internal on Linux too
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    restart: unless-stopped
+    # NOTE: no `init: true` here — the Dockerfile already runs tini as PID 1.
+    # Enabling both makes tini a child of tini, which triggers the warning.
+    stop_grace_period: 30s
