@@ -16,35 +16,40 @@ pipeline {
         FRONTEND_IMAGE = 'literacy-gardeners-frontend'
         BACKEND_IMAGE = 'literacy-gardeners-backend'
 
+        // Docker Desktop executable
         DOCKER_CLI = 'C:\\Users\\gujja\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe'
 
+        // Docker Compose executable
         COMPOSE_CLI = 'C:\\Users\\gujja\\.docker\\cli-plugins\\docker-compose.exe'
+
+        // Docker configuration containing desktop-linux context
+        DOCKER_CONFIG = 'C:\\Users\\gujja\\.docker'
     }
 
     stages {
 
-        // 1. Checkout source code from GitHub
+        // 1. Checkout source code
         stage('Checkout') {
             steps {
                 checkout scm
             }
         }
 
-        // 2. Check installed development tools
+        // 2. Check development tools
         stage('Environment Check') {
             steps {
                 bat 'node --version'
                 bat 'npm --version'
                 bat 'git --version'
 
-                // Check Docker CLI
-                bat '"%DOCKER_CLI%" --version'
+                bat 'if not exist "%DOCKER_CLI%" exit /b 1'
+                bat 'if not exist "%COMPOSE_CLI%" exit /b 1'
 
-                // Check Docker Compose
+                bat '"%DOCKER_CLI%" --version'
                 bat '"%COMPOSE_CLI%" version'
 
-                // Check Docker Engine connectivity
-                bat '"%DOCKER_CLI%" info'
+                // Verify Docker Engine using correct context
+                bat '"%DOCKER_CLI%" --context desktop-linux info'
             }
         }
 
@@ -66,7 +71,7 @@ pipeline {
             }
         }
 
-        // 5. Check frontend code quality
+        // 5. Frontend lint
         stage('Frontend Lint') {
             steps {
                 dir('frontend') {
@@ -75,7 +80,7 @@ pipeline {
             }
         }
 
-        // 6. Build frontend application
+        // 6. Frontend production build
         stage('Frontend Build') {
             steps {
                 dir('frontend') {
@@ -84,7 +89,7 @@ pipeline {
             }
         }
 
-        // 7. Validate backend JavaScript syntax
+        // 7. Backend syntax validation
         stage('Backend Validation') {
             steps {
                 dir('backend') {
@@ -93,36 +98,51 @@ pipeline {
             }
         }
 
-        // 8. Build backend Docker image
+        // 8. Backend Docker image
         stage('Backend Docker Build') {
             steps {
-                bat '"%DOCKER_CLI%" build -t %BACKEND_IMAGE%:%BUILD_NUMBER% -f backend/Dockerfile backend'
+                bat '''
+                    "%DOCKER_CLI%" --context desktop-linux build ^
+                    -t %BACKEND_IMAGE%:%BUILD_NUMBER% ^
+                    -f backend/Dockerfile backend
+                '''
             }
         }
 
-        // 9. Build frontend Docker image
+        // 9. Frontend Docker image
         stage('Frontend Docker Build') {
             steps {
-                bat '"%DOCKER_CLI%" build -t %FRONTEND_IMAGE%:%BUILD_NUMBER% -f frontend/Dockerfile frontend'
+                bat '''
+                    "%DOCKER_CLI%" --context desktop-linux build ^
+                    -t %FRONTEND_IMAGE%:%BUILD_NUMBER% ^
+                    -f frontend/Dockerfile frontend
+                '''
+            }
+        }
+
+        // 10. Verify generated Docker images
+        stage('Verify Docker Images') {
+            steps {
+                bat '"%DOCKER_CLI%" --context desktop-linux images'
             }
         }
     }
 
     post {
-
         success {
             echo 'SUCCESS: Literacy Gardeners CI pipeline completed!'
-            echo 'Frontend dependencies installed successfully.'
-            echo 'Backend dependencies installed successfully.'
-            echo 'Frontend lint and production build passed.'
-            echo 'Backend syntax validation passed.'
-            echo 'Frontend Docker image created.'
-            echo 'Backend Docker image created.'
+            echo 'Frontend dependencies installed.'
+            echo 'Backend dependencies installed.'
+            echo 'Frontend lint passed.'
+            echo 'Frontend production build passed.'
+            echo 'Backend validation passed.'
+            echo 'Backend Docker image built successfully.'
+            echo 'Frontend Docker image built successfully.'
         }
 
         failure {
             echo 'FAILED: Literacy Gardeners CI pipeline.'
-            echo 'Check Console Output for the failed stage.'
+            echo 'Check the failed stage in Console Output.'
         }
 
         always {
