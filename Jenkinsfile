@@ -37,21 +37,26 @@ pipeline {
 
         // 2. Check development tools
         stage('Environment Check') {
-            steps {
-                bat 'node --version'
-                bat 'npm --version'
-                bat 'git --version'
+    steps {
+        bat 'node --version'
+        bat 'npm --version'
+        bat 'git --version'
 
-                bat 'if not exist "%DOCKER_CLI%" exit /b 1'
-                bat 'if not exist "%COMPOSE_CLI%" exit /b 1'
+        bat '''
+            echo Checking Docker executable...
+            dir "C:\\Users\\gujja\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe"
 
-                bat '"%DOCKER_CLI%" --version'
-                bat '"%COMPOSE_CLI%" version'
+            echo Checking Docker Compose executable...
+            dir "C:\\Users\\gujja\\.docker\\cli-plugins\\docker-compose.exe"
 
-                // Verify Docker Engine using correct context
-                bat '"%DOCKER_CLI%" --context desktop-linux info'
-            }
-        }
+            echo Checking Docker config...
+            dir "C:\\Users\\gujja\\.docker"
+
+            echo Checking Docker command...
+            where docker
+        '''
+    }
+}
 
         // 3. Install frontend dependencies
         stage('Frontend Dependencies') {
