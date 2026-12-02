@@ -22,7 +22,7 @@ pipeline {
         // Docker Compose executable
         COMPOSE_CLI = 'C:\\Users\\gujja\\.docker\\cli-plugins\\docker-compose.exe'
 
-        // Docker configuration containing desktop-linux context
+        // Docker configuration
         DOCKER_CONFIG = 'C:\\Users\\gujja\\.docker'
     }
 
@@ -37,28 +37,66 @@ pipeline {
 
         // 2. Check development tools
         stage('Environment Check') {
-    steps {
-        bat 'node --version'
-        bat 'npm --version'
-        bat 'git --version'
+            steps {
+                bat 'node --version'
+                bat 'npm --version'
+                bat 'git --version'
 
-        bat '''
-            echo Checking Docker executable...
-            dir "C:\\Users\\gujja\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe"
+                bat '''
+                    echo ===== ENVIRONMENT CHECK =====
 
-            echo Checking Docker Compose executable...
-            dir "C:\\Users\\gujja\\.docker\\cli-plugins\\docker-compose.exe"
+                    echo Checking Docker executable...
+                    if not exist "%DOCKER_CLI%" (
+                        echo ERROR: Docker executable not found!
+                        exit /b 1
+                    )
+                    echo Docker executable found.
 
-            echo Checking Docker config...
-            dir "C:\\Users\\gujja\\.docker"
+                    echo Checking Docker Compose executable...
+                    if not exist "%COMPOSE_CLI%" (
+                        echo ERROR: Docker Compose executable not found!
+                        exit /b 1
+                    )
+                    echo Docker Compose executable found.
 
-            echo Checking Docker command...
-            where docker
-        '''
-    }
-}
+                    echo Checking Docker configuration...
+                    if not exist "%DOCKER_CONFIG%\\config.json" (
+                        echo WARNING: Docker config.json not found.
+                    )
 
-        // 3. Install frontend dependencies
+                    echo Environment check completed.
+                '''
+            }
+        }
+
+        // 3. Diagnose Docker access from Jenkins
+        stage('Docker Access Diagnostic') {
+            steps {
+                bat '''
+                    echo ===== JENKINS ACCOUNT =====
+                    whoami
+
+                    echo ===== JENKINS USER PROFILE =====
+                    echo %USERPROFILE%
+
+                    echo ===== DOCKER CLIENT =====
+                    "%DOCKER_CLI%" --version
+
+                    echo ===== DOCKER ENGINE CONNECTION =====
+                    "%DOCKER_CLI%" --context desktop-linux version
+
+                    echo ===== DOCKER ENGINE INFORMATION =====
+                    "%DOCKER_CLI%" --context desktop-linux info
+
+                    echo ===== DOCKER COMPOSE =====
+                    "%COMPOSE_CLI%" version
+
+                    echo ===== DOCKER ACCESS SUCCESSFUL =====
+                '''
+            }
+        }
+
+        // 4. Install frontend dependencies
         stage('Frontend Dependencies') {
             steps {
                 dir('frontend') {
@@ -67,7 +105,7 @@ pipeline {
             }
         }
 
-        // 4. Install backend dependencies
+        // 5. Install backend dependencies
         stage('Backend Dependencies') {
             steps {
                 dir('backend') {
@@ -76,7 +114,7 @@ pipeline {
             }
         }
 
-        // 5. Frontend lint
+        // 6. Frontend lint
         stage('Frontend Lint') {
             steps {
                 dir('frontend') {
@@ -85,7 +123,7 @@ pipeline {
             }
         }
 
-        // 6. Frontend production build
+        // 7. Frontend production build
         stage('Frontend Build') {
             steps {
                 dir('frontend') {
@@ -94,7 +132,7 @@ pipeline {
             }
         }
 
-        // 7. Backend syntax validation
+        // 8. Backend syntax validation
         stage('Backend Validation') {
             steps {
                 dir('backend') {
@@ -103,7 +141,7 @@ pipeline {
             }
         }
 
-        // 8. Backend Docker image
+        // 9. Backend Docker image
         stage('Backend Docker Build') {
             steps {
                 bat '''
@@ -114,7 +152,7 @@ pipeline {
             }
         }
 
-        // 9. Frontend Docker image
+        // 10. Frontend Docker image
         stage('Frontend Docker Build') {
             steps {
                 bat '''
@@ -125,17 +163,23 @@ pipeline {
             }
         }
 
-        // 10. Verify generated Docker images
+        // 11. Verify generated Docker images
         stage('Verify Docker Images') {
             steps {
-                bat '"%DOCKER_CLI%" --context desktop-linux images'
+                bat '''
+                    echo ===== GENERATED DOCKER IMAGES =====
+
+                    "%DOCKER_CLI%" --context desktop-linux images
+
+                    echo ===== IMAGE VERIFICATION COMPLETED =====
+                '''
             }
         }
     }
 
     post {
         success {
-            echo 'SUCCESS: Literacy Gardeners CI pipeline completed!'
+            echo 'SUCCESS: Literacy Gardeners CI/CD pipeline completed!'
             echo 'Frontend dependencies installed.'
             echo 'Backend dependencies installed.'
             echo 'Frontend lint passed.'
@@ -143,10 +187,11 @@ pipeline {
             echo 'Backend validation passed.'
             echo 'Backend Docker image built successfully.'
             echo 'Frontend Docker image built successfully.'
+            echo 'Docker images verified.'
         }
 
         failure {
-            echo 'FAILED: Literacy Gardeners CI pipeline.'
+            echo 'FAILED: Literacy Gardeners CI/CD pipeline.'
             echo 'Check the failed stage in Console Output.'
         }
 
