@@ -25,18 +25,18 @@ pipeline {
             }
         }
 
-        stage('Environment Check') {
-            steps {
-                withEnv(['PATH+DOCKER=C:\\Program Files\\Docker\\Docker\\resources\\bin']) {
-                    bat 'node --version'
-                    bat 'npm --version'
-                    bat 'git --version'
-                    bat 'docker --version'
-                    bat 'docker compose version'
-                    bat 'docker info'
-                }
-            }
+       stage('Environment Check') {
+    steps {
+        withEnv(['PATH+DOCKER=C:\\Users\\gujja\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin']) {
+            bat 'node --version'
+            bat 'npm --version'
+            bat 'git --version'
+            bat 'docker --version'
+            bat 'docker compose version'
+            bat 'docker info'
         }
+    }
+}
 
         stage('Frontend Dependencies') {
             steps {
