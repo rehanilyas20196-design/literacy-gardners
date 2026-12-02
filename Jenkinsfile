@@ -5,6 +5,7 @@ pipeline {
     options {
         timestamps()
         disableConcurrentBuilds()
+        skipDefaultCheckout(true)
         buildDiscarder(logRotator(
             numToKeepStr: '10'
         ))
@@ -14,24 +15,31 @@ pipeline {
     environment {
         FRONTEND_IMAGE = 'literacy-gardeners-frontend'
         BACKEND_IMAGE = 'literacy-gardeners-backend'
+
+        // Add Docker CLI to Jenkins PATH on Windows
+        PATH+DOCKER = 'C:\\Program Files\\Docker\\Docker\\resources\\bin'
     }
 
     stages {
 
-        // 1. Get source code from configured GitHub repository
+        // 1. Checkout GitHub repository
         stage('Checkout') {
             steps {
                 checkout scm
             }
         }
 
-        // 2. Verify development environment
+        // 2. Verify installed tools and Docker Engine
         stage('Environment Check') {
             steps {
                 bat 'node --version'
                 bat 'npm --version'
+                bat 'git --version'
                 bat 'docker --version'
                 bat 'docker compose version'
+
+                // Verify Docker Engine is running
+                bat 'docker info'
             }
         }
 
@@ -53,7 +61,7 @@ pipeline {
             }
         }
 
-        // 5. Check frontend code quality
+        // 5. Frontend linting
         stage('Frontend Lint') {
             steps {
                 dir('frontend') {
@@ -62,7 +70,7 @@ pipeline {
             }
         }
 
-        // 6. Build Next.js application
+        // 6. Build Next.js frontend
         stage('Frontend Build') {
             steps {
                 dir('frontend') {
@@ -75,7 +83,7 @@ pipeline {
         stage('Backend Validation') {
             steps {
                 dir('backend') {
-                    bat 'node --check server.js'
+                    bat 'node --check api/index.js'
                 }
             }
         }
@@ -98,8 +106,11 @@ pipeline {
     post {
         success {
             echo 'SUCCESS: Literacy Gardeners CI pipeline completed!'
-            echo 'Frontend and backend validation passed.'
-            echo 'Docker images built successfully.'
+            echo 'Frontend dependencies installed.'
+            echo 'Backend dependencies installed.'
+            echo 'Frontend lint and build passed.'
+            echo 'Backend validation passed.'
+            echo 'Both Docker images built successfully.'
         }
 
         failure {
