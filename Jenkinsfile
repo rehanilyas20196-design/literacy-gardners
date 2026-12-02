@@ -17,6 +17,8 @@ pipeline {
         BACKEND_IMAGE = 'literacy-gardeners-backend'
 
         DOCKER_CLI = 'C:\\Users\\gujja\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe'
+
+        COMPOSE_CLI = 'C:\\Users\\gujja\\.docker\\cli-plugins\\docker-compose.exe'
     }
 
     stages {
@@ -39,7 +41,7 @@ pipeline {
                 bat '"%DOCKER_CLI%" --version'
 
                 // Check Docker Compose
-                bat '"%DOCKER_CLI%" compose version'
+                bat '"%COMPOSE_CLI%" version'
 
                 // Check Docker Engine connectivity
                 bat '"%DOCKER_CLI%" info'
