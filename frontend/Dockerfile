@@ -32,8 +32,7 @@ ARG API_ORIGIN=http://host.docker.internal:4000
 ENV API_ORIGIN=$API_ORIGIN
 
 # Cache Next.js build artifacts (.next/cache) to speed up subsequent builds
-RUN --mount=type=cache,target=/app/.next/cache \
-    npm run build
+RUN npm ci --prefer-offline --no-audit
 
 # ==================================
 # STAGE 4: PRODUCTION
