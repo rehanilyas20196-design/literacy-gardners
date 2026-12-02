@@ -13,17 +13,14 @@ pipeline {
     }
 
     environment {
-        FRONTEND_IMAGE = 'literacy-gardeners-frontend'
-        BACKEND_IMAGE = 'literacy-gardeners-backend'
+         FRONTEND_IMAGE = 'literacy-gardeners-frontend'
+         BACKEND_IMAGE = 'literacy-gardeners-backend'
 
-        // Docker Desktop executable
-        DOCKER_CLI = 'C:\\Users\\gujja\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe'
+         DOCKER_CLI = 'C:\\ProgramData\\DockerCLI\\docker.exe'
 
-        // Docker Compose executable
-        COMPOSE_CLI = 'C:\\Users\\gujja\\.docker\\cli-plugins\\docker-compose.exe'
+         COMPOSE_CLI = 'C:\\ProgramData\\DockerCLI\\docker-compose.exe'
 
-        // Docker configuration
-        DOCKER_CONFIG = 'C:\\Users\\gujja\\.docker'
+         DOCKER_CONFIG = 'C:\\Users\\gujja\\.docker'
     }
 
     stages {
