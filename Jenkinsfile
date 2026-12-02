@@ -15,29 +15,38 @@ pipeline {
     environment {
         FRONTEND_IMAGE = 'literacy-gardeners-frontend'
         BACKEND_IMAGE = 'literacy-gardeners-backend'
+
+        DOCKER_CLI = 'C:\\Users\\gujja\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe'
     }
 
     stages {
 
+        // 1. Checkout source code from GitHub
         stage('Checkout') {
             steps {
                 checkout scm
             }
         }
 
-       stage('Environment Check') {
-    steps {
-        withEnv(['PATH+DOCKER=C:\\Users\\gujja\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin']) {
-            bat 'node --version'
-            bat 'npm --version'
-            bat 'git --version'
-            bat 'docker --version'
-            bat 'docker compose version'
-            bat 'docker info'
-        }
-    }
-}
+        // 2. Check installed development tools
+        stage('Environment Check') {
+            steps {
+                bat 'node --version'
+                bat 'npm --version'
+                bat 'git --version'
 
+                // Check Docker CLI
+                bat '"%DOCKER_CLI%" --version'
+
+                // Check Docker Compose
+                bat '"%DOCKER_CLI%" compose version'
+
+                // Check Docker Engine connectivity
+                bat '"%DOCKER_CLI%" info'
+            }
+        }
+
+        // 3. Install frontend dependencies
         stage('Frontend Dependencies') {
             steps {
                 dir('frontend') {
@@ -46,6 +55,7 @@ pipeline {
             }
         }
 
+        // 4. Install backend dependencies
         stage('Backend Dependencies') {
             steps {
                 dir('backend') {
@@ -54,6 +64,7 @@ pipeline {
             }
         }
 
+        // 5. Check frontend code quality
         stage('Frontend Lint') {
             steps {
                 dir('frontend') {
@@ -62,6 +73,7 @@ pipeline {
             }
         }
 
+        // 6. Build frontend application
         stage('Frontend Build') {
             steps {
                 dir('frontend') {
@@ -70,6 +82,7 @@ pipeline {
             }
         }
 
+        // 7. Validate backend JavaScript syntax
         stage('Backend Validation') {
             steps {
                 dir('backend') {
@@ -78,35 +91,36 @@ pipeline {
             }
         }
 
+        // 8. Build backend Docker image
         stage('Backend Docker Build') {
             steps {
-                withEnv(['PATH+DOCKER=C:\\Program Files\\Docker\\Docker\\resources\\bin']) {
-                    bat 'docker build -t %BACKEND_IMAGE%:%BUILD_NUMBER% -f backend/Dockerfile backend'
-                }
+                bat '"%DOCKER_CLI%" build -t %BACKEND_IMAGE%:%BUILD_NUMBER% -f backend/Dockerfile backend'
             }
         }
 
+        // 9. Build frontend Docker image
         stage('Frontend Docker Build') {
             steps {
-                withEnv(['PATH+DOCKER=C:\\Program Files\\Docker\\Docker\\resources\\bin']) {
-                    bat 'docker build -t %FRONTEND_IMAGE%:%BUILD_NUMBER% -f frontend/Dockerfile frontend'
-                }
+                bat '"%DOCKER_CLI%" build -t %FRONTEND_IMAGE%:%BUILD_NUMBER% -f frontend/Dockerfile frontend'
             }
         }
     }
 
     post {
+
         success {
             echo 'SUCCESS: Literacy Gardeners CI pipeline completed!'
-            echo 'Frontend and backend dependencies installed.'
-            echo 'Frontend lint and build passed.'
-            echo 'Backend validation passed.'
-            echo 'Both Docker images built successfully.'
+            echo 'Frontend dependencies installed successfully.'
+            echo 'Backend dependencies installed successfully.'
+            echo 'Frontend lint and production build passed.'
+            echo 'Backend syntax validation passed.'
+            echo 'Frontend Docker image created.'
+            echo 'Backend Docker image created.'
         }
 
         failure {
             echo 'FAILED: Literacy Gardeners CI pipeline.'
-            echo 'Check the failed stage in Jenkins Console Output.'
+            echo 'Check Console Output for the failed stage.'
         }
 
         always {
