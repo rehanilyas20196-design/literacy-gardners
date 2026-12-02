@@ -15,35 +15,29 @@ pipeline {
     environment {
         FRONTEND_IMAGE = 'literacy-gardeners-frontend'
         BACKEND_IMAGE = 'literacy-gardeners-backend'
-
-        // Add Docker CLI to Jenkins PATH on Windows
-        PATH+DOCKER = 'C:\\Program Files\\Docker\\Docker\\resources\\bin'
     }
 
     stages {
 
-        // 1. Checkout GitHub repository
         stage('Checkout') {
             steps {
                 checkout scm
             }
         }
 
-        // 2. Verify installed tools and Docker Engine
         stage('Environment Check') {
             steps {
-                bat 'node --version'
-                bat 'npm --version'
-                bat 'git --version'
-                bat 'docker --version'
-                bat 'docker compose version'
-
-                // Verify Docker Engine is running
-                bat 'docker info'
+                withEnv(['PATH+DOCKER=C:\\Program Files\\Docker\\Docker\\resources\\bin']) {
+                    bat 'node --version'
+                    bat 'npm --version'
+                    bat 'git --version'
+                    bat 'docker --version'
+                    bat 'docker compose version'
+                    bat 'docker info'
+                }
             }
         }
 
-        // 3. Install frontend dependencies
         stage('Frontend Dependencies') {
             steps {
                 dir('frontend') {
@@ -52,7 +46,6 @@ pipeline {
             }
         }
 
-        // 4. Install backend dependencies
         stage('Backend Dependencies') {
             steps {
                 dir('backend') {
@@ -61,7 +54,6 @@ pipeline {
             }
         }
 
-        // 5. Frontend linting
         stage('Frontend Lint') {
             steps {
                 dir('frontend') {
@@ -70,7 +62,6 @@ pipeline {
             }
         }
 
-        // 6. Build Next.js frontend
         stage('Frontend Build') {
             steps {
                 dir('frontend') {
@@ -79,7 +70,6 @@ pipeline {
             }
         }
 
-        // 7. Backend syntax validation
         stage('Backend Validation') {
             steps {
                 dir('backend') {
@@ -88,17 +78,19 @@ pipeline {
             }
         }
 
-        // 8. Build backend Docker image
         stage('Backend Docker Build') {
             steps {
-                bat 'docker build -t %BACKEND_IMAGE%:%BUILD_NUMBER% -f backend/Dockerfile backend'
+                withEnv(['PATH+DOCKER=C:\\Program Files\\Docker\\Docker\\resources\\bin']) {
+                    bat 'docker build -t %BACKEND_IMAGE%:%BUILD_NUMBER% -f backend/Dockerfile backend'
+                }
             }
         }
 
-        // 9. Build frontend Docker image
         stage('Frontend Docker Build') {
             steps {
-                bat 'docker build -t %FRONTEND_IMAGE%:%BUILD_NUMBER% -f frontend/Dockerfile frontend'
+                withEnv(['PATH+DOCKER=C:\\Program Files\\Docker\\Docker\\resources\\bin']) {
+                    bat 'docker build -t %FRONTEND_IMAGE%:%BUILD_NUMBER% -f frontend/Dockerfile frontend'
+                }
             }
         }
     }
@@ -106,8 +98,7 @@ pipeline {
     post {
         success {
             echo 'SUCCESS: Literacy Gardeners CI pipeline completed!'
-            echo 'Frontend dependencies installed.'
-            echo 'Backend dependencies installed.'
+            echo 'Frontend and backend dependencies installed.'
             echo 'Frontend lint and build passed.'
             echo 'Backend validation passed.'
             echo 'Both Docker images built successfully.'
