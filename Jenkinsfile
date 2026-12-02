@@ -1,6 +1,6 @@
 
 pipeline {
-    agent { docker { reuseContainer true } }
+    agent { docker { image 'node:18' } }
 
     options {
         timestamps()
