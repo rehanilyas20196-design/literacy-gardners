@@ -15,8 +15,7 @@ RUN apk add --no-cache libc6-compat
 
 COPY package.json package-lock.json* ./
 # Cache npm downloads across builds for much faster rebuilds
-RUN --mount=type=cache,target=/root/.npm \
-    npm ci --prefer-offline --no-audit
+RUN npm ci --prefer-offline --no-audit
 
 # ==================================
 # STAGE 3: BUILDER
