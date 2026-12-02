@@ -13,14 +13,17 @@ pipeline {
     }
 
     environment {
-         FRONTEND_IMAGE = 'literacy-gardeners-frontend'
-         BACKEND_IMAGE = 'literacy-gardeners-backend'
+        FRONTEND_IMAGE = 'literacy-gardeners-frontend'
+        BACKEND_IMAGE = 'literacy-gardeners-backend'
 
-         DOCKER_CLI = 'C:\\ProgramData\\DockerCLI\\docker.exe'
+        // Machine-wide Docker CLI
+        DOCKER_CLI = 'C:\\ProgramData\\DockerCLI\\docker.exe'
 
-         COMPOSE_CLI = 'C:\\ProgramData\\DockerCLI\\docker-compose.exe'
+        // Docker Compose plugin
+        COMPOSE_CLI = 'C:\\ProgramData\\DockerCLI\\cli-plugins\\docker-compose.exe'
 
-         DOCKER_CONFIG = 'C:\\Users\\gujja\\.docker'
+        // Docker Desktop Linux engine
+        DOCKER_HOST = 'npipe:////./pipe/dockerDesktopLinuxEngine'
     }
 
     stages {
@@ -43,52 +46,51 @@ pipeline {
                     echo ===== ENVIRONMENT CHECK =====
 
                     echo Checking Docker executable...
+
                     if not exist "%DOCKER_CLI%" (
                         echo ERROR: Docker executable not found!
                         exit /b 1
                     )
+
                     echo Docker executable found.
 
                     echo Checking Docker Compose executable...
+
                     if not exist "%COMPOSE_CLI%" (
                         echo ERROR: Docker Compose executable not found!
                         exit /b 1
                     )
+
                     echo Docker Compose executable found.
 
-                    echo Checking Docker configuration...
-                    if not exist "%DOCKER_CONFIG%\\config.json" (
-                        echo WARNING: Docker config.json not found.
-                    )
-
-                    echo Environment check completed.
+                    echo Environment check completed successfully.
                 '''
             }
         }
 
-        // 3. Diagnose Docker access from Jenkins
+        // 3. Diagnose Docker access
         stage('Docker Access Diagnostic') {
             steps {
                 bat '''
                     echo ===== JENKINS ACCOUNT =====
                     whoami
 
-                    echo ===== JENKINS USER PROFILE =====
+                    echo ===== USER PROFILE =====
                     echo %USERPROFILE%
 
                     echo ===== DOCKER CLIENT =====
                     "%DOCKER_CLI%" --version
 
                     echo ===== DOCKER ENGINE CONNECTION =====
-                    "%DOCKER_CLI%" --context desktop-linux version
+                    "%DOCKER_CLI%" --host "%DOCKER_HOST%" version
 
                     echo ===== DOCKER ENGINE INFORMATION =====
-                    "%DOCKER_CLI%" --context desktop-linux info
+                    "%DOCKER_CLI%" --host "%DOCKER_HOST%" info
 
                     echo ===== DOCKER COMPOSE =====
                     "%COMPOSE_CLI%" version
 
-                    echo ===== DOCKER ACCESS SUCCESSFUL =====
+                    echo ===== DOCKER ACCESS VERIFIED =====
                 '''
             }
         }
@@ -138,22 +140,22 @@ pipeline {
             }
         }
 
-        // 9. Backend Docker image
+        // 9. Backend Docker image build
         stage('Backend Docker Build') {
             steps {
                 bat '''
-                    "%DOCKER_CLI%" --context desktop-linux build ^
+                    "%DOCKER_CLI%" --host "%DOCKER_HOST%" build ^
                     -t %BACKEND_IMAGE%:%BUILD_NUMBER% ^
                     -f backend/Dockerfile backend
                 '''
             }
         }
 
-        // 10. Frontend Docker image
+        // 10. Frontend Docker image build
         stage('Frontend Docker Build') {
             steps {
                 bat '''
-                    "%DOCKER_CLI%" --context desktop-linux build ^
+                    "%DOCKER_CLI%" --host "%DOCKER_HOST%" build ^
                     -t %FRONTEND_IMAGE%:%BUILD_NUMBER% ^
                     -f frontend/Dockerfile frontend
                 '''
@@ -166,7 +168,7 @@ pipeline {
                 bat '''
                     echo ===== GENERATED DOCKER IMAGES =====
 
-                    "%DOCKER_CLI%" --context desktop-linux images
+                    "%DOCKER_CLI%" --host "%DOCKER_HOST%" images
 
                     echo ===== IMAGE VERIFICATION COMPLETED =====
                 '''
