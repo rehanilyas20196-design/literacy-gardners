@@ -1,36 +1,50 @@
 services:
   backend:
     build:
-      context: .
+      context: . 
       dockerfile: Dockerfile
       target: production
-
-    image: my-backend:latest
-    container_name: my-backend
+    image: my-backend:${IMAGE_TAG:-dev}
+    # Removed container_name to allow scaling and zero-downtime recreations
 
     ports:
-      - "4000:4000"
+      - "127.0.0.1:3002:3000" # Safer binding; change to "3000:3000" only if needed externally
 
     env_file:
-      - .env
+      - ./.env
 
     environment:
       NODE_ENV: production
+      NODE_OPTIONS: "--max-old-space-size=384" # Prevents abrupt OOM kills below 512M limit
+
+    # Writable persistent storage for uploads/SQLite while keeping root filesystem read-only
+    volumes:
+      - backend_uploads:/app/uploads
+
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:4000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+    networks:
+      - app-network
 
     restart: unless-stopped
     init: true
     stop_grace_period: 30s
 
-    # Enterprise Security Hardening
+    # Security Hardening
     read_only: true
     tmpfs:
-      - /tmp
+      - /tmp:size=64M,noexec,nosuid # Hardened tmpfs with size cap and no execution
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
 
-    # Prevent Memory Leaks from Crashing Your Host Server
+    # Resource Limits
     deploy:
       resources:
         limits:
@@ -40,9 +54,16 @@ services:
           cpus: "0.25"
           memory: 128M
 
-    # Prevent Logs from Filling Up Your Hard Drive
+    # Log Rotation
     logging:
       driver: "json-file"
       options:
         max-size: "10m"
         max-file: "3"
+
+volumes:
+  backend_uploads:
+
+networks:
+  app-network:
+    driver: bridge
